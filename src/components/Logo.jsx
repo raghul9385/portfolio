@@ -1,4 +1,4 @@
-/** "RB" monogram in a rounded square. Takes its colour from `currentColor`. */
+/** "RB" monogram in a thin circle, set in Fraunces italic. Takes its colour from `currentColor`. */
 export default function Logo({ size = 36, className = '', title = 'Raghul Babu' }) {
   return (
     <svg
@@ -8,25 +8,15 @@ export default function Logo({ size = 36, className = '', title = 'Raghul Babu' 
       className={className}
       {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}
     >
-      <rect
-        x="1"
-        y="1"
-        width="38"
-        height="38"
-        rx="10"
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity="0.5"
-        strokeWidth="1.5"
-      />
+      <circle cx="20" cy="20" r="19" fill="none" stroke="currentColor" strokeOpacity="0.55" />
       <text
         x="20"
         y="25.5"
         textAnchor="middle"
-        fontFamily="'Geist Mono', ui-monospace, monospace"
-        fontWeight="600"
-        fontSize="14"
-        letterSpacing="0.5"
+        fontFamily="'Fraunces Variable', 'Fraunces', Georgia, serif"
+        fontStyle="italic"
+        fontWeight="400"
+        fontSize="16"
         fill="currentColor"
       >
         RB

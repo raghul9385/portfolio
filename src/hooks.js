@@ -1,11 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useScroll, useTransform } from 'motion/react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { openResume } from './resume.js';
 
 export const EASE = [0.2, 0.8, 0.2, 1];
 
-const matches = (query) => typeof window !== 'undefined' && window.matchMedia(query).matches;
-export const prefersReducedMotion = () => matches('(prefers-reduced-motion: reduce)');
-export const hasFinePointer = () => matches('(pointer: fine)');
+/** Soft exponential ease-out used by every reveal on the page. */
+export const EASE_OUT = [0.22, 1, 0.36, 1];
 
 export const ToastContext = createContext(() => {});
 export const useToast = () => useContext(ToastContext);
@@ -19,66 +19,23 @@ export function useOpenResume() {
   }, [toast]);
 }
 
-/**
- * Leans an element toward the mouse in 3D. Writes `--rx`/`--ry` (rotation)
- * and `--mx`/`--my` (pointer position, for the glare) as CSS variables, at
- * most once a frame, so the browser only recomposites a transform.
- * `scope` is a selector for a larger ancestor that should catch the pointer.
- * Does nothing on touch screens or for visitors who ask for reduced motion.
- */
-export function useTilt({ max = 8, scope } = {}) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || !hasFinePointer() || prefersReducedMotion()) return undefined;
-
-    const area = (scope && element.closest(scope)) || element;
-    const clamp = (n) => Math.max(-1, Math.min(1, n));
-    let frame = 0;
-
-    const set = (x, y) => {
-      element.style.setProperty('--ry', `${(x * max).toFixed(2)}deg`);
-      element.style.setProperty('--rx', `${(-y * max * 0.75).toFixed(2)}deg`);
-      element.style.setProperty('--mx', `${((x + 1) * 50).toFixed(1)}%`);
-      element.style.setProperty('--my', `${((y + 1) * 50).toFixed(1)}%`);
-    };
-    const follow = (event) => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const box = element.getBoundingClientRect();
-        set(
-          clamp(((event.clientX - box.left) / box.width) * 2 - 1),
-          clamp(((event.clientY - box.top) / box.height) * 2 - 1),
-        );
-      });
-    };
-    const reset = () => {
-      cancelAnimationFrame(frame);
-      set(0, 0);
-    };
-
-    area.addEventListener('pointermove', follow);
-    area.addEventListener('pointerleave', reset);
-    return () => {
-      cancelAnimationFrame(frame);
-      area.removeEventListener('pointermove', follow);
-      area.removeEventListener('pointerleave', reset);
-    };
-  }, [max, scope]);
-
-  return ref;
-}
-
 /** Live clock string for a time zone, ticking every second. */
 export function useClock(timeZone) {
-  const [now, setNow] = useState(() => new Date());
+  // Starts empty so the pre-rendered HTML and the first browser render agree;
+  // the real time appears as soon as the page is running.
+  const [now, setNow] = useState(null);
 
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
+    const tick = () => setNow(new Date());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
   }, []);
 
+  if (!now) return '--:--:--';
   return new Intl.DateTimeFormat('en-GB', {
     timeZone,
     hour: '2-digit',
@@ -86,4 +43,42 @@ export function useClock(timeZone) {
     second: '2-digit',
     hour12: false,
   }).format(now);
+}
+
+/**
+ * Moves an element by `distance` across the time its `target` crosses the
+ * screen — a background drifting slower than the page around it.
+ */
+export function useParallax(target, distance, offset = ['start end', 'end start']) {
+  const { scrollYProgress } = useScroll({ target, offset });
+  return useTransform(scrollYProgress, [0, 1], distance);
+}
+
+/**
+ * 0 → 1 progress through a pinned (sticky) section: 0 when its top reaches
+ * the top of the screen, 1 when its bottom reaches the bottom.
+ */
+export function usePinProgress(target) {
+  return useScroll({ target, offset: ['start start', 'end end'] }).scrollYProgress;
+}
+
+/** Linear map of `value` through matching `input`/`output` stops (numbers or "12%"-style strings). */
+function mapRange(value, input, output) {
+  const unit = typeof output[0] === 'string' ? output[0].replace(/^-?[\d.]+/, '') : '';
+  const out = output.map((stop) => parseFloat(stop));
+  let i = 1;
+  while (i < input.length - 1 && value > input[i]) i += 1;
+  const [a, b] = [input[i - 1], input[i]];
+  const t = b === a ? 1 : Math.min(1, Math.max(0, (value - a) / (b - a)));
+  const result = out[i - 1] + (out[i] - out[i - 1]) * t;
+  return unit ? `${result}${unit}` : result;
+}
+
+/**
+ * Scroll-linked value computed on the main thread. Motion would otherwise
+ * hand a plain `useTransform(progress, input, output)` to the browser's scroll
+ * timeline, which mis-places the stops inside pinned (sticky) sections.
+ */
+export function useRange(progress, input, output) {
+  return useTransform(progress, (value) => mapRange(value, input, output));
 }

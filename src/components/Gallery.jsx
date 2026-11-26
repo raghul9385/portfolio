@@ -1,10 +1,11 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Expand, Pause, Play, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gallery, profile } from '../data.js';
 import { EASE } from '../hooks.js';
+import { pauseScroll, resumeScroll } from '../lib/smoothScroll.js';
 import { galleryImages } from '../shots.js';
-import { Reveal, SectionHead } from './ui.jsx';
+import { Button, Reveal, SectionHead } from './ui.jsx';
 
 const HOLD_MS = 5000; // how long each photo stays before the next one fades in
 const SWIPE_DISTANCE = 60;
@@ -59,7 +60,7 @@ function StepButtons({ onStep, className = '' }) {
       type="button"
       aria-label={label}
       onClick={() => onStep(step)}
-      className={`absolute ${position} top-1/2 z-10 size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-white/15 bg-ink/70 text-paper transition-colors hover:border-accent hover:text-accent ${className}`}
+      className={`absolute ${position} top-1/2 z-10 size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-snow/25 bg-bark/70 text-snow transition-colors hover:bg-snow hover:text-bark ${className}`}
     >
       <Icon size={20} />
     </button>
@@ -72,7 +73,7 @@ function InstagramLink({ href }) {
       href={href || profile.instagram}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent no-underline hover:underline"
+      className="inline-flex items-center gap-1.5 text-base text-snow underline decoration-snow/40 underline-offset-[6px] transition-colors hover:decoration-snow"
     >
       View on Instagram <ArrowUpRight size={15} />
     </a>
@@ -91,6 +92,7 @@ function Lightbox({ images, index, direction, onStep, onClose }) {
     const openedFrom = document.activeElement; // focus goes back here on close
     closeButton.current?.focus();
     document.body.style.overflow = 'hidden';
+    pauseScroll();
 
     const onKey = (event) => {
       if (event.key === 'Escape') onClose();
@@ -101,12 +103,13 @@ function Lightbox({ images, index, direction, onStep, onClose }) {
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      resumeScroll();
       openedFrom?.focus?.();
     };
   }, [onClose, onStep]);
 
   return (
-    <motion.div
+    <m.div
       role="dialog"
       aria-modal="true"
       aria-label="Photo viewer"
@@ -114,10 +117,10 @@ function Lightbox({ images, index, direction, onStep, onClose }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
-      className="fixed inset-0 z-[300] grid grid-rows-[auto_1fr_auto] bg-ink/95 backdrop-blur-sm"
+      className="fixed inset-0 z-[300] grid grid-rows-[auto_1fr_auto] bg-bark/97 text-snow"
     >
       <div className="wrap flex items-center justify-between py-4">
-        <p className="label-mono text-muted tabular-nums">
+        <p className="text-base text-mist tabular-nums">
           {twoDigits(index + 1)} / {twoDigits(images.length)}
         </p>
         <button
@@ -125,7 +128,7 @@ function Lightbox({ images, index, direction, onStep, onClose }) {
           type="button"
           onClick={onClose}
           aria-label="Close viewer"
-          className="grid size-11 cursor-pointer place-items-center rounded-full border border-line-2 bg-ink-2 text-paper transition-colors hover:border-accent hover:text-accent"
+          className="grid size-11 cursor-pointer place-items-center rounded-full border border-snow/25 bg-transparent text-snow transition-colors hover:bg-snow hover:text-bark"
         >
           <X size={18} />
         </button>
@@ -136,7 +139,7 @@ function Lightbox({ images, index, direction, onStep, onClose }) {
         {...swipe.handlers}
       >
         <AnimatePresence initial={false} custom={direction} mode="popLayout">
-          <motion.img
+          <m.img
             key={image.name}
             src={image.full}
             alt={image.caption}
@@ -158,10 +161,10 @@ function Lightbox({ images, index, direction, onStep, onClose }) {
       </div>
 
       <div className="wrap flex flex-wrap items-center justify-between gap-3 py-5">
-        <p className="text-paper">{image.caption}</p>
+        <p className="font-serif text-2xl italic">{image.caption}</p>
         <InstagramLink href={image.href} />
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -221,10 +224,16 @@ export default function Gallery({ images = galleryImages(gallery) }) {
   const image = images[index];
   const handle = profile.instagram ? instagramHandle(profile.instagram) : null;
   const roundButton =
-    'grid size-9 cursor-pointer place-items-center rounded-full border border-white/10 bg-ink/70 text-paper transition-colors hover:border-accent hover:text-accent';
+    'grid size-10 cursor-pointer place-items-center rounded-full bg-snow/90 text-bark transition-colors hover:bg-snow';
 
   return (
-    <section ref={section} id="gallery" aria-labelledby="gallery-title" className="pb-20 md:pb-32">
+    <section
+      ref={section}
+      id="gallery"
+      data-nav="dark"
+      aria-labelledby="gallery-title"
+      className="bg-bark py-24 text-snow md:py-36"
+    >
       <div className="wrap">
         <SectionHead
           index="06"
@@ -232,6 +241,8 @@ export default function Gallery({ images = galleryImages(gallery) }) {
           id="gallery-title"
           title="Off the keyboard,"
           muted="a few photos from Instagram."
+          intro="Tea hills, forest walks and a few portraits, straight from my Instagram."
+          dark
         />
 
         <Reveal
@@ -248,38 +259,11 @@ export default function Gallery({ images = galleryImages(gallery) }) {
           }}
           className="grid gap-4"
         >
-          {/* ── coverflow: the photos either side lean away in 3D (wide screens only) ── */}
-          <div className="relative [perspective:1400px] lg:px-[13%]">
-            {images.length > 2 &&
-              [
-                [-1, 'coverflow-prev left-0'],
-                [1, 'coverflow-next right-0'],
-              ].map(([by, position]) => {
-                const side = images[(index + by + images.length) % images.length];
-                return (
-                  <button
-                    key={by}
-                    type="button"
-                    aria-hidden="true"
-                    tabIndex={-1}
-                    onClick={() => step(by)}
-                    className={`coverflow-side absolute top-[8%] hidden h-[84%] w-[24%] cursor-pointer overflow-hidden rounded-2xl border border-line-2 bg-ink-2 p-0 lg:block ${position}`}
-                  >
-                    <img
-                      key={side.name}
-                      src={side.thumb}
-                      alt=""
-                      loading="lazy"
-                      className="fade-in size-full object-cover"
-                    />
-                  </button>
-                );
-              })}
-
+          <div className="relative">
             {/* ── stage ── */}
-            <div className="relative z-[1] aspect-[4/5] touch-pan-y overflow-hidden card shadow-[0_50px_100px_-40px_rgb(0_0_0/0.9)] sm:aspect-[16/9]">
+            <div className="relative aspect-[4/5] touch-pan-y overflow-hidden rounded-[1.25rem] bg-moss sm:aspect-[16/9]">
               <AnimatePresence initial={false}>
-                <motion.div
+                <m.div
                   key={image.name}
                   className="absolute inset-0"
                   initial={{ opacity: 0 }}
@@ -291,16 +275,25 @@ export default function Gallery({ images = galleryImages(gallery) }) {
                   <img
                     src={image.src}
                     alt=""
+                    loading="lazy"
                     aria-hidden="true"
                     className="absolute inset-0 size-full scale-110 object-cover opacity-45 blur-2xl"
                   />
                   <img
-                    src={image.full}
+                    src={image.src}
+                    srcSet={
+                      image.full === image.src
+                        ? undefined
+                        : `${image.src} 1000w, ${image.full} 2000w`
+                    }
+                    sizes="(min-width: 1360px) 1264px, 100vw"
                     alt={image.caption}
+                    loading="lazy"
+                    decoding="async"
                     draggable={false}
                     className={`relative size-full object-contain select-none ${reduce ? '' : 'gallery-zoom'}`}
                   />
-                </motion.div>
+                </m.div>
               </AnimatePresence>
 
               <button
@@ -314,7 +307,7 @@ export default function Gallery({ images = galleryImages(gallery) }) {
               />
 
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
-                <span className="rounded-full border border-white/10 bg-ink/70 px-3 py-1 label-mono text-paper tabular-nums">
+                <span className="rounded-full bg-snow/90 px-3.5 py-1.5 text-sm text-bark tabular-nums">
                   {twoDigits(index + 1)} / {twoDigits(images.length)}
                 </span>
                 <span className="pointer-events-auto flex gap-2">
@@ -341,18 +334,18 @@ export default function Gallery({ images = galleryImages(gallery) }) {
 
               {images.length > 1 && <StepButtons onStep={step} className="hidden sm:grid" />}
 
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-wrap items-end justify-between gap-3 bg-gradient-to-t from-ink/90 via-ink/40 to-transparent p-5 pt-16 md:p-6 md:pt-20">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-wrap items-end justify-between gap-3 bg-gradient-to-t from-bark/90 via-bark/40 to-transparent p-5 pt-16 md:p-6 md:pt-20">
                 <AnimatePresence mode="wait" initial={false}>
-                  <motion.p
+                  <m.p
                     key={image.name}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.4, ease: EASE }}
-                    className="text-lg font-medium text-paper md:text-xl"
+                    className="font-serif text-2xl text-snow italic md:text-3xl"
                   >
                     {image.caption}
-                  </motion.p>
+                  </m.p>
                 </AnimatePresence>
                 <span className="pointer-events-auto">
                   <InstagramLink href={image.href} />
@@ -363,10 +356,10 @@ export default function Gallery({ images = galleryImages(gallery) }) {
 
           {/* ── timer: when the bar fills, the next photo comes in ── */}
           {autoplay && (
-            <div aria-hidden="true" className="h-0.5 overflow-hidden rounded-full bg-line">
+            <div aria-hidden="true" className="h-px overflow-hidden rounded-full bg-snow/20">
               <span
                 key={image.name}
-                className="gallery-timer block h-full bg-gradient-to-r from-accent to-glow"
+                className="gallery-timer block h-full bg-snow"
                 onAnimationEnd={() => step(1)}
               />
             </div>
@@ -388,9 +381,9 @@ export default function Gallery({ images = galleryImages(gallery) }) {
                   onClick={() => goTo(i)}
                   aria-label={`Show photo ${i + 1}: ${item.caption || 'untitled'}`}
                   aria-current={active ? 'true' : undefined}
-                  className={`relative size-16 shrink-0 cursor-pointer snap-start overflow-hidden rounded-lg border-2 p-0 transition duration-300 sm:size-20 ${
+                  className={`relative size-16 shrink-0 cursor-pointer snap-start overflow-hidden rounded-xl border-2 p-0 transition duration-300 sm:size-20 ${
                     active
-                      ? 'border-accent opacity-100'
+                      ? 'border-snow opacity-100'
                       : 'border-transparent opacity-50 hover:opacity-90'
                   }`}
                 >
@@ -407,15 +400,16 @@ export default function Gallery({ images = galleryImages(gallery) }) {
         </Reveal>
 
         {handle && (
-          <Reveal className="mt-8 flex justify-center">
-            <a
+          <Reveal className="mt-12 flex justify-center">
+            <Button
+              variant="light"
               href={profile.instagram}
+              icon={ArrowUpRight}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-ink/40 px-5 py-3 text-sm font-semibold text-paper no-underline transition-colors duration-200 hover:border-accent hover:text-accent"
             >
-              More on Instagram · @{handle} <ArrowUpRight size={15} />
-            </a>
+              More on Instagram · @{handle}
+            </Button>
           </Reveal>
         )}
       </div>

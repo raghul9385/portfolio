@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { about, experience, profile, projects, websites } from '../data.js';
@@ -78,64 +78,59 @@ export default function AskPanel() {
   const visibleText = reduce ? answer : shown;
 
   return (
-    <div className="overflow-hidden card">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
-        <span className="flex items-center gap-2 label-mono tracking-[.16em] text-accent uppercase">
-          <Sparkles size={13} /> assistant
-        </span>
-        <span className="label-mono text-dim">
-          scripted answers · built from this page’s data, not a live model
-        </span>
-      </header>
+    <div className="grid gap-8">
+      <div className="flex flex-wrap gap-2.5" role="group" aria-label="Questions">
+        {QA.map((item, i) => (
+          <button
+            key={item.q}
+            type="button"
+            onClick={() => pickQuestion(i)}
+            aria-pressed={i === index}
+            className={`cursor-pointer rounded-full border px-5 py-3 text-base transition-colors duration-300 ${
+              i === index
+                ? 'border-snow bg-snow text-moss'
+                : 'border-snow/30 bg-transparent text-snow hover:border-snow/70'
+            }`}
+          >
+            ({item.q})
+          </button>
+        ))}
+      </div>
 
-      <div className="grid gap-5 p-5 md:grid-cols-[minmax(0,260px)_1fr] md:p-6">
-        <div className="grid content-start gap-2" role="group" aria-label="Questions">
-          {QA.map((item, i) => (
-            <button
-              key={item.q}
-              type="button"
-              onClick={() => pickQuestion(i)}
-              aria-pressed={i === index}
-              className={`relative isolate w-full cursor-pointer rounded-lg border px-3.5 py-2.5 text-left text-sm transition-colors duration-300 ${
-                i === index
-                  ? 'border-accent/50 bg-ink-3 text-paper'
-                  : 'border-line text-muted hover:border-line-2 hover:text-paper'
-              }`}
-            >
-              <span className="mr-2 label-mono text-accent">{String(i + 1).padStart(2, '0')}</span>
-              {item.q}
-            </button>
-          ))}
+      <div className="grid gap-8 rounded-[1.25rem] bg-moss-2 p-7 md:p-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+        <div className="grid content-start gap-4">
+          <p className="flex items-center gap-2 text-sm tracking-[.14em] text-mist uppercase">
+            <Sparkles size={14} aria-hidden="true" /> Scripted answers
+          </p>
+          <h3 className="text-[clamp(2rem,3.4vw,3rem)] text-snow italic">{QA[index].q}</h3>
+          <p className="text-[15px] text-mist">Built from this page’s data, not a live model.</p>
         </div>
 
-        <div className="min-h-[9.5rem] rounded-lg border border-line bg-ink/60 p-4">
-          <p className="mb-2 label-mono tracking-[.14em] text-dim uppercase">
-            <span className="text-accent">›</span> {QA[index].q}
-          </p>
+        <div className="min-h-[9rem] lg:border-l lg:border-dashed lg:border-snow/25 lg:pl-20">
           <AnimatePresence mode="wait">
             {visiblePhase === 'thinking' ? (
-              <motion.p
+              <m.p
                 key="thinking"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="label-mono text-dim"
+                className="text-lg text-mist"
               >
                 Thinking…
-              </motion.p>
+              </m.p>
             ) : (
-              <motion.p
+              <m.p
                 key={`answer-${index}`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.25, ease: EASE }}
-                className="text-[15px] leading-relaxed text-paper"
+                className="text-[clamp(1.15rem,1.6vw,1.4rem)] leading-relaxed text-snow"
               >
                 {visibleText}
                 {visiblePhase === 'streaming' && (
-                  <span className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 animate-blink bg-accent" />
+                  <span className="ml-0.5 inline-block h-5 w-1.5 translate-y-0.5 animate-blink bg-snow" />
                 )}
-              </motion.p>
+              </m.p>
             )}
           </AnimatePresence>
         </div>

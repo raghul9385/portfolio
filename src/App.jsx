@@ -1,11 +1,10 @@
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';
-import Aurora from './components/Aurora.jsx';
 import Contact from './components/Contact.jsx';
 import Gallery from './components/Gallery.jsx';
 import Hero from './components/Hero.jsx';
 import Nav from './components/Nav.jsx';
-import { About, Ask, Experience, Projects, Skills } from './components/Sections.jsx';
+import { About, Ask, Experience, Projects, Skills, Ticker } from './components/Sections.jsx';
 import { EASE, ToastContext } from './hooks.js';
 
 function Page({ toast }) {
@@ -13,13 +12,13 @@ function Page({ toast }) {
     <div>
       <a
         href="#main"
-        className="absolute -top-16 left-4 z-[400] rounded-md bg-accent px-4 py-2 font-semibold text-accent-ink no-underline focus:top-4"
+        className="absolute -top-16 left-4 z-[400] rounded-md bg-bark px-4 py-2 font-medium text-snow no-underline focus:top-4"
       >
         Skip to content
       </a>
-      <Aurora />
       <Nav />
       <Hero />
+      <Ticker />
       <main id="main">
         <About />
         <Skills />
@@ -36,17 +35,17 @@ function Page({ toast }) {
       >
         <AnimatePresence>
           {toast && (
-            <motion.div
+            <m.div
               key={toast.id}
               initial={{ y: 24, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 24, opacity: 0 }}
               transition={{ duration: 0.3, ease: EASE }}
-              className="flex items-center gap-2.5 rounded-full border border-line-2 bg-ink-2/95 px-5 py-3 text-sm font-medium text-paper shadow-[0_20px_40px_-12px_rgb(0_0_0/0.6)]"
+              className="flex items-center gap-2.5 rounded-full bg-bark px-5 py-3 text-[15px] text-snow shadow-[0_20px_40px_-12px_rgb(58_51_49/0.5)]"
             >
-              <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
+              <span aria-hidden="true" className="size-2 rounded-full bg-snow" />
               {toast.text}
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>
@@ -65,9 +64,12 @@ export default function App() {
 
   return (
     <ToastContext.Provider value={notify}>
-      <MotionConfig reducedMotion="user">
-        <Page toast={toast} />
-      </MotionConfig>
+      {/* Loads only the DOM animation features the page uses (no drag or layout). */}
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="user">
+          <Page toast={toast} />
+        </MotionConfig>
+      </LazyMotion>
     </ToastContext.Provider>
   );
 }

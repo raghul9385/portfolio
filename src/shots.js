@@ -76,3 +76,34 @@ export function galleryImages(details = [], sources = GALLERY_SOURCES) {
     };
   });
 }
+
+/** Large copy of one gallery photo by file name, for full-bleed backgrounds. */
+export const galleryPhoto = (name) => {
+  if (!name) return null;
+  const full = byBaseName(GALLERY_SOURCES.full);
+  const grid = byBaseName(GALLERY_SOURCES.grid);
+  return full.get(name) ?? grid.get(name) ?? null;
+};
+
+// Background copies made by scripts/make-backgrounds.mjs (1920px and 960px wide).
+const backgroundFiles = import.meta.glob('./assets/gallery/bg/*.webp', {
+  eager: true,
+  import: 'default',
+});
+
+/**
+ * `{ src, srcSet }` for a full-bleed background photo, so phones download the
+ * 960px copy and large screens the 1920px one. Falls back to the gallery copy.
+ */
+export const backgroundPhoto = (name) => {
+  if (!name) return null;
+  const pick = (width) =>
+    Object.entries(backgroundFiles).find(([path]) => baseName(path) === `${name}-${width}`)?.[1];
+  const large = pick(1920);
+  const small = pick(960);
+  if (!large) {
+    const fallback = galleryPhoto(name);
+    return fallback ? { src: fallback } : null;
+  }
+  return { src: large, srcSet: `${small ?? large} 960w, ${large} 1920w`, sizes: '100vw' };
+};

@@ -21,6 +21,11 @@ export const profile = {
   // Leave null and the WhatsApp button explains what to add.
   whatsapp: '919600843709',
   resume: null, // e.g. '/raghul-babu-resume.pdf' (file in /public)
+  // Where the site is published; used for search-engine and link-preview tags.
+  siteUrl: 'https://raghul9385.github.io/portfolio/',
+  // Full-bleed backgrounds, picked from the gallery photos (file names in src/assets/gallery).
+  heroPhoto: '05-tea-hills',
+  contactPhoto: '12-forest-walk',
 };
 
 export const socials = [
@@ -57,12 +62,32 @@ export const about = {
   ],
 };
 
+// `sample` is the short code snippet shown in the pinned skills showcase on wide screens.
 export const skills = [
   {
     title: 'Web frontend',
     tag: 'react',
     note: 'Responsive, component-driven interfaces with predictable state.',
     items: ['React.js', 'Redux', 'JavaScript', 'HTML5', 'CSS3', 'Responsive design'],
+    // Short illustrative snippet for the skills showcase (not client code).
+    sample: {
+      file: 'ProductCard.jsx',
+      lang: 'jsx',
+      code: `export function ProductCard({ product }) {
+  const dispatch = useDispatch();
+  const inCart = useSelector(selectInCart(product.id));
+
+  return (
+    <article className="card">
+      <img src={product.image} alt={product.name} />
+      <h3>{product.name}</h3>
+      <Button onClick={() => dispatch(addToCart(product))}>
+        {inCart ? 'In cart' : 'Add to cart'}
+      </Button>
+    </article>
+  );
+}`,
+    },
   },
   {
     title: 'Mobile',
@@ -77,24 +102,97 @@ export const skills = [
       'SQLite offline',
       'Push notifications',
     ],
+    // Short illustrative snippet for the skills showcase (not client code).
+    sample: {
+      file: 'CartScreen.tsx',
+      lang: 'tsx',
+      code: `export default function CartScreen() {
+  const items = useAppSelector(selectCartItems);
+  const offline = useNetInfo().isConnected === false;
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      {offline && <OfflineBanner />}
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <CartRow item={item} />}
+      />
+    </SafeAreaView>
+  );
+}`,
+    },
   },
   {
     title: 'UI engineering',
     tag: 'craft',
     note: 'Turning designs into pixel-accurate, reusable components.',
     items: ['Design to code', 'Component libraries', 'Micro-interactions', 'Accessibility'],
+    // Short illustrative snippet for the skills showcase (not client code).
+    sample: {
+      file: 'Button.tsx',
+      lang: 'tsx',
+      code: `const variants = {
+  primary: 'bg-moss text-snow hover:bg-bark',
+  ghost: 'border border-line text-bark hover:bg-cream',
+};
+
+// One button for every screen: variants, focus ring, motion.
+export function Button({ variant = 'primary', ...props }: ButtonProps) {
+  return (
+    <button
+      className={cn('rounded-full px-5 py-3 transition', variants[variant])}
+      {...props}
+    />
+  );
+}`,
+    },
   },
   {
     title: 'Backend',
     tag: '.net',
     note: 'Clean, layered APIs that front ends can rely on.',
     items: ['C#', '.NET Core', 'ASP.NET', 'REST APIs'],
+    // Short illustrative snippet for the skills showcase (not client code).
+    sample: {
+      file: 'OrdersController.cs',
+      lang: 'cs',
+      code: `[ApiController]
+[Route("api/orders")]
+public class OrdersController : ControllerBase
+{
+    private readonly IOrderService _orders;
+
+    public OrdersController(IOrderService orders) => _orders = orders;
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<OrderDto>> Get(int id)
+    {
+        var order = await _orders.FindAsync(id);
+        return order is null ? NotFound() : Ok(order);
+    }
+}`,
+    },
   },
   {
     title: 'Data',
     tag: 'sql',
     note: 'Relational data modelled for the queries the app actually runs.',
     items: ['SQL Server', 'SQL', 'Database design', 'Query optimisation'],
+    // Short illustrative snippet for the skills showcase (not client code).
+    sample: {
+      file: 'top_products.sql',
+      lang: 'sql',
+      code: `-- Best sellers this month, for the home screen
+SELECT TOP (10)
+    p.Id, p.Name, SUM(oi.Quantity) AS Sold
+FROM OrderItems oi
+JOIN Products p ON p.Id = oi.ProductId
+JOIN Orders o ON o.Id = oi.OrderId
+WHERE o.PlacedAt >= DATEADD(month, -1, SYSUTCDATETIME())
+GROUP BY p.Id, p.Name
+ORDER BY Sold DESC;`,
+    },
   },
 ];
 

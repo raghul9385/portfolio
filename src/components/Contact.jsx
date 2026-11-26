@@ -1,6 +1,6 @@
-import { motion } from 'motion/react';
+import { m, useScroll, useTransform } from 'motion/react';
 import { ArrowRight, Copy, MessageCircle, Send } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { gallery, profile, socials } from '../data.js';
 import { EASE, useOpenResume, useToast } from '../hooks.js';
 import {
@@ -11,15 +11,15 @@ import {
   whatsAppLink,
 } from '../lib/contact.js';
 import { Navigation } from '../lib/navigation.js';
-import { galleryImages } from '../shots.js';
+import { backgroundPhoto, galleryImages } from '../shots.js';
 import Logo from './Logo.jsx';
-import { Button, Reveal, SmartLink } from './ui.jsx';
+import { Button, ParallaxImage, Reveal, SmartLink, SplitText, Sprig } from './ui.jsx';
 
 const FIELD =
-  'w-full rounded-md border border-line-2 bg-ink px-3.5 py-3 text-paper placeholder:text-dim transition focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-accent)_25%,transparent)] focus:outline-none';
-const LABEL = 'label-mono font-medium uppercase text-muted';
+  'w-full rounded-none border-0 border-b border-line-2 bg-transparent px-0 py-3 text-lg text-bark placeholder:text-dim/70 transition-colors focus:border-bark focus:outline-none';
+const LABEL = 'text-sm tracking-[.14em] uppercase text-dim';
 const SOCIAL_ROW =
-  'group flex items-center justify-between gap-4 border-b border-line py-4 text-xl font-medium transition-colors duration-200 hover:text-accent';
+  'group flex items-center justify-between gap-4 border-b border-dashed border-snow/25 py-5 font-serif text-[1.75rem] leading-none text-snow transition-colors duration-200 hover:text-mist';
 
 const hasGallery = galleryImages(gallery).length > 0;
 
@@ -104,63 +104,103 @@ export default function Contact() {
   if (sending) submitLabel = 'Sending…';
   else if (sent) submitLabel = 'Send another';
 
+  const background = backgroundPhoto(profile.contactPhoto);
+
+  // Footer curtain (as on polpharmabiologics.com): while the footer rises into
+  // view its contents start a quarter-screen higher and shaded, then settle,
+  // so the page above seems to lift off a footer that was underneath it.
+  const footer = useRef(null);
+  const { scrollYProgress: reveal } = useScroll({
+    target: footer,
+    offset: ['start end', 'start start'],
+  });
+  const curtainY = useTransform(reveal, [0, 1], ['-25vh', '0vh']);
+  const curtainShade = useTransform(reveal, [0, 1], [0.5, 0]);
+
   return (
     <footer
+      ref={footer}
       id="contact"
+      data-nav="dark"
       aria-labelledby="contact-title"
-      className="relative border-t border-line pt-20 md:pt-32"
+      className="relative overflow-hidden bg-moss text-snow"
     >
-      <div className="wrap">
-        <div className="grid gap-6">
-          <p className="flex items-center gap-3 label-mono text-accent">
-            <span className="tabular-nums">{hasGallery ? '07' : '06'}</span>
-            <span className="h-px w-8 bg-accent/50" aria-hidden="true" />
-            <span className="text-dim uppercase">Contact</span>
-          </p>
-          <h2
-            id="contact-title"
-            className="max-w-[16ch] text-[clamp(2.5rem,7vw,5.5rem)] leading-[.95] font-bold tracking-[-.05em] text-3d"
-          >
-            Got something that needs to <span className="text-aurora">ship?</span>
-          </h2>
-          <p className="max-w-[52ch] text-muted">
-            I reply within one working day. The best first message says what you're building, the
-            rough timeline, and what's currently in the way.
-          </p>
-          <div className="flex max-w-full flex-wrap items-center gap-4">
-            <a
-              href={`mailto:${profile.email}`}
-              className="text-[clamp(1.25rem,3.2vw,2.25rem)] font-medium tracking-tight [overflow-wrap:anywhere] text-paper no-underline decoration-accent decoration-2 underline-offset-8 transition-colors duration-200 hover:text-accent hover:underline"
+      <m.div
+        aria-hidden="true"
+        style={{ opacity: curtainShade }}
+        className="pointer-events-none absolute inset-0 z-10 bg-black"
+      />
+      <m.div style={{ y: curtainY }}>
+        {/* ── call to action over a photo ── */}
+        <div className="relative isolate overflow-hidden">
+          {background && (
+            <ParallaxImage
+              {...background}
+              aria-hidden="true"
+              depth={22}
+              className="absolute inset-0 -z-20"
+              imgClassName="object-[30%_center]"
+            />
+          )}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(45_55_43/0.72)_0%,rgb(45_55_43/0.82)_70%,var(--color-moss)_100%)]"
+          />
+          <div className="wrap grid justify-items-center gap-8 py-28 text-center md:py-44">
+            <p className="flex items-center gap-3 text-lg">
+              <Sprig className="size-7" />
+              Contact
+              <span className="text-mist tabular-nums">({hasGallery ? '07' : '06'})</span>
+            </p>
+            <SplitText
+              as="h2"
+              id="contact-title"
+              stagger={0.15}
+              className="max-w-[14ch] text-[clamp(2.8rem,7.5vw,7rem)] leading-[.95] font-light italic"
             >
-              {profile.email}
-            </a>
-            <button
-              type="button"
-              onClick={copyEmail}
-              aria-label="Copy email address"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line-2 bg-transparent px-3.5 py-2 label-mono text-muted transition-colors hover:border-accent hover:text-accent"
-            >
-              <Copy size={12} />
-              Copy
-            </button>
+              Got something that needs to ship?
+            </SplitText>
+            <p className="max-w-[52ch] text-lg leading-snug text-snow/85">
+              I reply within one working day. The best first message says what you&apos;re building,
+              the rough timeline, and what&apos;s currently in the way.
+            </p>
+            <div className="flex max-w-full flex-wrap items-center justify-center gap-4">
+              <a
+                href={`mailto:${profile.email}`}
+                className="font-serif text-[clamp(1.4rem,3.2vw,2.4rem)] [overflow-wrap:anywhere] text-snow underline decoration-snow/40 decoration-1 underline-offset-8 transition-colors hover:decoration-snow"
+              >
+                {profile.email}
+              </a>
+              <button
+                type="button"
+                onClick={copyEmail}
+                aria-label="Copy email address"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-snow/35 bg-transparent px-4 py-2 text-sm text-snow transition-colors hover:bg-snow hover:text-moss"
+              >
+                <Copy size={13} />
+                Copy
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="mt-18 grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-18">
-          <Reveal className="grid content-start border-t border-line">
+        {/* ── links and the form ── */}
+        <div className="wrap grid gap-14 pt-8 pb-20 lg:grid-cols-[1fr_1.2fr] lg:gap-24">
+          <Reveal className="grid content-start">
+            <p className="mb-2 text-base text-mist">Elsewhere</p>
             {socials.map((social) =>
               social.label === 'Résumé' && !social.href ? (
                 <button
                   key={social.label}
                   type="button"
                   onClick={openResume}
-                  className={`${SOCIAL_ROW} cursor-pointer bg-transparent text-left text-paper`}
+                  className={`${SOCIAL_ROW} cursor-pointer bg-transparent text-left`}
                 >
                   Résumé
-                  <span className="flex items-center gap-2 label-mono text-dim">
+                  <span className="flex items-center gap-2 font-sans text-sm text-mist">
                     build PDF
                     <ArrowRight
-                      size={14}
+                      size={15}
                       className="transition-transform duration-200 group-hover:translate-x-0.5"
                     />
                   </span>
@@ -173,10 +213,10 @@ export default function Contact() {
                   className={`${SOCIAL_ROW} no-underline`}
                 >
                   {social.label}
-                  <span className="flex items-center gap-2 label-mono text-dim">
+                  <span className="flex items-center gap-2 font-sans text-sm text-mist">
                     {social.meta}
                     <ArrowRight
-                      size={14}
+                      size={15}
                       className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                     />
                   </span>
@@ -191,11 +231,13 @@ export default function Contact() {
             onSubmit={handleSubmit}
             noValidate
             aria-label="Contact form"
-            className="relative grid gap-4 card glass p-6 shadow-[0_50px_100px_-50px_rgb(0_0_0/0.9)] md:p-8"
+            className="relative grid gap-7 rounded-[1.25rem] bg-cream p-7 text-clay md:p-10"
           >
-            <h3 className="text-2xl font-semibold">Send a quick brief</h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
+            <h3 className="text-[2.25rem] text-bark">
+              Send a <em className="italic">quick brief</em>
+            </h3>
+            <div className="grid gap-7 sm:grid-cols-2">
+              <div className="grid gap-1">
                 <label htmlFor="f-name" className={LABEL}>
                   Your name
                 </label>
@@ -209,7 +251,7 @@ export default function Contact() {
                   className={FIELD}
                 />
               </div>
-              <div className="grid gap-1.5">
+              <div className="grid gap-1">
                 <label htmlFor="f-email" className={LABEL}>
                   Your email
                 </label>
@@ -225,7 +267,7 @@ export default function Contact() {
                 />
               </div>
             </div>
-            <div className="grid gap-1.5">
+            <div className="grid gap-1">
               <label htmlFor="f-type" className={LABEL}>
                 What is it?
               </label>
@@ -240,7 +282,7 @@ export default function Contact() {
                 ))}
               </select>
             </div>
-            <div className="grid gap-1.5">
+            <div className="grid gap-1">
               <label htmlFor="f-msg" className={LABEL}>
                 Message
               </label>
@@ -249,7 +291,7 @@ export default function Contact() {
                 required
                 value={form.message}
                 onChange={updateField('message')}
-                className={`${FIELD} min-h-30 resize-y`}
+                className={`${FIELD} min-h-32 resize-y`}
                 placeholder="We're building a React Native app and need someone to own the mobile UI for ~3 months…"
               />
             </div>
@@ -267,36 +309,33 @@ export default function Contact() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <motion.span
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <m.span
                 key={hint.text}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, ease: EASE }}
                 aria-live="polite"
                 data-testid="form-hint"
-                className={`label-mono ${hint.error ? 'text-accent' : 'text-dim'}`}
+                className={`text-[15px] ${hint.error ? 'font-medium text-[#8c3a2b]' : 'text-dim'}`}
               >
                 {hint.text}
-              </motion.span>
-              <div className="flex flex-wrap items-center gap-2">
+              </m.span>
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={openWhatsApp}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line-2 px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
+                  className="inline-flex h-[3.25rem] cursor-pointer items-center gap-2 rounded-full border border-line-2 bg-transparent px-5 text-base text-bark transition-colors hover:border-bark hover:bg-bark hover:text-snow"
                 >
-                  <MessageCircle size={15} /> WhatsApp
+                  <MessageCircle size={17} strokeWidth={1.6} /> WhatsApp
                 </button>
-                <Button type="submit" disabled={sending} className={sending ? 'opacity-70' : ''}>
+                <Button
+                  type="submit"
+                  variant="moss"
+                  disabled={sending}
+                  icon={sending ? Send : ArrowRight}
+                >
                   {submitLabel}
-                  {sending ? (
-                    <Send size={16} className="animate-pulse" />
-                  ) : (
-                    <ArrowRight
-                      size={16}
-                      className="transition-transform duration-200 group-hover:translate-x-1"
-                    />
-                  )}
                 </Button>
               </div>
             </div>
@@ -305,21 +344,21 @@ export default function Contact() {
 
         <p
           aria-hidden="true"
-          className="wordmark mt-20 text-center text-[clamp(4.5rem,19vw,15rem)] leading-[.8] font-bold tracking-[-.06em] select-none"
+          className="wordmark -mb-[0.12em] pb-[0.22em] text-center font-serif text-[clamp(5rem,22vw,19rem)] leading-[.8] font-light tracking-[-.03em] italic select-none"
         >
           {profile.firstName}
         </p>
 
-        <div className="relative flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 pb-8 label-mono text-dim">
+        <div className="wrap flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-snow/25 pt-6 pb-8 text-[15px] text-mist">
           <span className="flex items-center gap-3">
-            <Logo size={26} title="" className="text-accent" />© {new Date().getFullYear()}{' '}
+            <Logo size={30} title="" className="text-snow" />© {new Date().getFullYear()}{' '}
             {profile.firstName} {profile.lastName}
           </span>
-          <a href="#top" className="text-muted no-underline hover:text-accent">
+          <a href="#top" className="text-mist no-underline transition-colors hover:text-snow">
             Back to top ↑
           </a>
         </div>
-      </div>
+      </m.div>
     </footer>
   );
 }
